@@ -8,7 +8,10 @@ const messages = {
   saving: 'Saving November…',
   uncertain: 'No confirmed reply. Check November again in the original folder. Do not save again.',
   pending: 'Saved. You can close this tab and finish November in the worker.',
-  succeeded: 'Ready. The worker saved 100,000 rows. You can copy the CSV now.',
+  succeeded: 'Ready. The worker saved 100,000 rows. You can download the CSV now.',
+  downloading: 'Verifying the November CSV before download…',
+  offered: 'Verified 2,377,880 bytes. Check your browser’s downloads for november.csv.',
+  downloadFailed: 'Could not verify or start the download. Check November in the original folder. Do not save again.',
   unknown: 'Could not confirm November. Keep the original folder and check again.',
 }
 
@@ -27,6 +30,33 @@ function mayHaveSaved() {
     attempted = window.sessionStorage.getItem(attemptKey) === '1'
   } catch { /* Storage may be blocked. */ }
   return attempted
+}
+
+// This demo has one fixed output. Check the response and the actual file independently.
+const csvBytes = 2_377_880
+const csvDigest = '0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e'
+
+async function verifiedCsv() {
+  const signal = AbortSignal.timeout(15_000)
+  const response = await fetch('/api/november.csv', {
+    method: 'GET', headers: { 'x-download-export': 'november' },
+    mode: 'same-origin', cache: 'no-store', redirect: 'error', signal,
+  })
+  const { headers } = response
+  if (response.status !== 200 || response.redirected ||
+      headers.get('content-type')?.toLowerCase() !== 'text/csv; charset=utf-8' ||
+      headers.get('content-disposition') !== 'attachment; filename="november.csv"' ||
+      headers.get('content-length') !== String(csvBytes)) {
+    await response.body?.cancel()
+    throw Error()
+  }
+  const file = await response.blob()
+  if (file.size !== csvBytes) throw Error()
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+  signal.throwIfAborted()
+  if (hex !== csvDigest) throw Error()
+  return file
 }
 
 export default function App() {
@@ -75,6 +105,33 @@ export default function App() {
     }
   }
 
+  async function download({ currentTarget }) {
+    if (busy.current || status !== 'succeeded') return
+    busy.current = true
+    setStatus('downloading')
+    try {
+      const file = await verifiedCsv()
+      if (!currentTarget.isConnected) return
+      const link = document.createElement('a')
+      link.download = 'november.csv'
+      const url = URL.createObjectURL(file)
+      try {
+        link.href = url
+        link.click()
+        setStatus('offered')
+      } finally {
+        // Give the browser time to open the file before releasing its URL.
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+    } catch {
+      setStatus('downloadFailed')
+    } finally {
+      busy.current = false
+    }
+  }
+
+  const downloading = status === 'downloading'
+  const ready = status === 'succeeded'
   return (
     <>
       <header>
@@ -96,8 +153,13 @@ export default function App() {
           <section aria-labelledby="status-heading" className="request" data-state={status}>
             <h2 id="status-heading">Request status</h2>
             <p role="status" aria-atomic="true">{messages[status]}</p>
-            <button type="button" disabled={status === 'checking' || status === 'saving'}
-              onClick={() => check(false)}>Check November</button>
+            <div className="actions">
+              <button type="button" disabled={status === 'checking' || status === 'saving' || downloading}
+                onClick={() => check(false)}>Check November</button>
+              {(ready || downloading) && (
+                <button type="button" disabled={downloading} onClick={download}>Download November CSV</button>
+              )}
+            </div>
 
             {status === 'idle' && (
               <p className="note">Checking only reads the status in this folder. It won’t
@@ -145,13 +207,13 @@ export default function App() {
               </div>
             )}
 
-            {status === 'succeeded' && (
+            {(ready || status === 'offered') && (
               <div className="next">
-                <h3>Copy the CSV outside the web app</h3>
+                <h3>Optional terminal copy</h3>
                 <p>Stop the preview with <kbd>Ctrl</kbd> + <kbd>C</kbd>. From the original project
                   folder, use this only for a new <code>first-export/november.csv</code>.</p>
                 <Command>(cd first-export &amp;&amp; node save-csv.mjs november 2026-11 november.csv)</Command>
-                <p>Already tried to copy it? Check the existing file instead.
+                <p>Already tried the terminal copy? Check that file in <code>first-export/</code>.
                   Look for <code>verified</code> and 2,377,880 bytes.</p>
                 <Command>(cd first-export &amp;&amp; node save-csv.mjs --check november 2026-11 november.csv)</Command>
               </div>

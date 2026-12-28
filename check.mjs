@@ -4,6 +4,9 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { createHash } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
 
 // Each call runs this fixed module in a new process. Request never opens a socket.
 const request = `
@@ -33,10 +36,11 @@ const root = mkdtempSync(join(tmpdir(), 'vite-november-'))
 try {
   const queue = join(root, 'first-export')
   mkdirSync(queue, { mode: 0o700 })
+  mkdirSync(join(root, 'web'), { mode: 0o700 })
   // Copy just these sources, even if the app has already saved a report.
   assert.ok(lstatSync(join(import.meta.dirname, 'first-export')).isDirectory())
   for (const file of [
-    'report+api.mjs', 'finish-november.mjs',
+    'report+api.mjs', 'finish-november.mjs', 'web/download.mjs',
     'first-export/worker.mjs', 'first-export/save-csv.mjs',
   ]) {
     const source = join(import.meta.dirname, file)
@@ -45,9 +49,12 @@ try {
   }
 
   const call = method => run(root, ['--input-type=module', '-', method], request)
+  const { downloadNovember } = await import(pathToFileURL(join(root, 'web/download.mjs')))
+  assert.equal(downloadNovember(), undefined)
   assert.deepEqual(call('GET'), [200, { status: 'empty' }])
   assert.equal(call('POST'), 202) // Drop the body. The saving process has exited.
   assert.deepEqual(call('GET'), [202, { status: 'pending' }])
+  assert.equal(downloadNovember(), undefined)
 
   const id = 'november'
   const month = '2026-11'
@@ -63,6 +70,18 @@ try {
   const save = (...flags) => run(queue, ['save-csv.mjs', ...flags, id, month, file])
   assert.deepEqual(save(), { ...receipt, file, status: 'saved' })
   assert.deepEqual(save('--check'), { ...receipt, file, status: 'verified' })
+  const csv = downloadNovember()
+  assert.equal(csv.byteLength, receipt.bytes)
+  assert.equal(createHash('sha256').update(csv).digest('hex'), receipt.sha256)
+
+  // Damage a single byte in the temporary queue without changing the receipt.
+  const db = new DatabaseSync(join(queue, 'first-export.sqlite'))
+  try {
+    db.exec("UPDATE exports SET csv = 'X' || substr(csv, 2) WHERE id = 'november'")
+  } finally {
+    db.close()
+  }
+  assert.equal(downloadNovember(), undefined)
 } finally {
   rmSync(root, { recursive: true, force: true })
 }

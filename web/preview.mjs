@@ -2,6 +2,7 @@ import { existsSync, lstatSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { preview } from 'vite'
 import { GET, POST } from '../report+api.mjs'
+import { downloadNovember } from './download.mjs'
 
 const host = '127.0.0.1'
 const port = 4173
@@ -18,8 +19,34 @@ if (process.cwd() !== resolve(import.meta.dirname, '..') ||
   throw Error('Start the local preview from the original folder after building the app.')
 }
 
+function download(req, res) {
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (req.method !== 'GET') return res.writeHead(405, { Allow: 'GET' }).end()
+  // Browsers can omit Origin on a same-origin GET.
+  if (req.headers['x-download-export'] !== 'november' ||
+      (req.headers.origin !== undefined && req.headers.origin !== origin) ||
+      (req.headers['sec-fetch-site'] !== undefined && req.headers['sec-fetch-site'] !== 'same-origin')) {
+    return res.writeHead(403).end()
+  }
+  let csv
+  try {
+    csv = downloadNovember()
+  } catch {
+    return res.writeHead(503).end()
+  }
+  if (!csv) return res.writeHead(409).end()
+  res.writeHead(200, {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': 'attachment; filename="november.csv"',
+    'Content-Length': csv.byteLength,
+  }).end(csv)
+}
+
 async function november(req, res, next) {
   if (req.headers.host !== `${host}:${port}`) return res.writeHead(403).end()
+  if (req.url === '/api/november.csv') return download(req, res)
   if (req.url !== '/api/november') return next()
   res.setHeader('Cache-Control', 'no-store')
   const save = req.method === 'POST'
