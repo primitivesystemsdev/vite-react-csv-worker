@@ -6,6 +6,7 @@ If someone is looking for a previous export, [recover that export](README.md#rec
 
 - The React view lives in [web/src/App.jsx](web/src/App.jsx). Checking reads status. Saving deliberately discards its response.
 - [web/preview.mjs](web/preview.mjs) serves the built app and passes local requests to [report+api.mjs](report+api.mjs). Run `npm run build` after UI changes. Keep the server bound to 127.0.0.1.
+- [web/download.mjs](web/download.mjs) reads the finished file from SQLite. Only the fixed November receipt and matching CSV can be downloaded. Never run the worker to retry a download.
 - [finish-november.mjs](finish-november.mjs) runs the saved November request. Use it only for a confirmed pending export when no other worker is running.
 - Keep SQLite, its sidecars, the attempt marker and the CSV on the original private disk, outside `web/` and Git. Never use a real customer dataset in this single-user demo.
 - For an existing CSV, use [the read-only check](README.md#verify-the-file). If verification fails, keep both files for inspection.

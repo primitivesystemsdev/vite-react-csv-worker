@@ -73,6 +73,7 @@ h3 { font-size: 1.15rem; letter-spacing: -.02em; }
 }
 [data-state="uncertain"] [role="status"],
 [data-state="missing"] [role="status"],
+[data-state="downloadFailed"] [role="status"],
 [data-state="unknown"] [role="status"] { color: #883b06; }
 [data-state="succeeded"] [role="status"] { color: var(--ink); }
 .note {
@@ -87,6 +88,7 @@ h3 { font-size: 1.15rem; letter-spacing: -.02em; }
 }
 .next > * + * { margin-top: .875rem; }
 
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 button {
   font: inherit;
   font-weight: 650;
@@ -99,14 +101,14 @@ button {
   cursor: pointer;
 }
 button:enabled:hover { background: #254d70; }
-[data-state="empty"] > button,
-[data-state="succeeded"] > button {
+[data-state="empty"] .actions button:first-child,
+[data-state="succeeded"] .actions button:first-child {
   color: var(--navy);
   border-color: #677e90;
   background: white;
 }
-[data-state="empty"] > button:hover,
-[data-state="succeeded"] > button:hover { background: #eff4f7; }
+[data-state="empty"] .actions button:first-child:hover,
+[data-state="succeeded"] .actions button:first-child:hover { background: #eff4f7; }
 button:disabled {
   cursor: not-allowed;
   color: #465d6e;

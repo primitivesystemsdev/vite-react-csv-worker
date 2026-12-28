@@ -39,13 +39,23 @@ For a new export, stay in one private copy of the project. Record the path from 
 
    Expect `succeeded`, 100,000 rows and 2,377,880 bytes. If the command stops early, [check the original request](#recover) before deciding what to do next.
 
-6. Run `npm run preview` again and check November. On **Ready**, stop the preview. Copy the finished CSV to a new file outside the web app.
+6. Run `npm run preview` again, reopen the app and check November. On **Ready**, choose **Download November CSV**. The [server](web/download.mjs) checks the saved receipt and all 2,377,880 bytes. React checks the file again before handing it to the browser. Look in your downloads for `november.csv`, then stop the preview.
+
+   If the browser blocks the download, you can also copy the finished export from the terminal. Use this once for a new file in `first-export/`.
 
    ```sh
    (cd first-export && node save-csv.mjs november 2026-11 november.csv)
    ```
 
 ### Verify the file
+
+For a browser download, run this with the actual path to the file.
+
+```sh
+node -e 'const b = require("node:fs").readFileSync(process.argv[1]); console.log(b.length, require("node:crypto").createHash("sha256").update(b).digest("hex"))' "$HOME/Downloads/november.csv"
+```
+
+Expect `2377880` and the SHA-256 below. For the terminal copy in `first-export/`, compare it directly with the saved export.
 
 ```sh
 (cd first-export && node save-csv.mjs --check november 2026-11 november.csv)
@@ -57,12 +67,13 @@ Look for `verified` and SHA-256 `0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc3
 
 Return to the original project. Keep `first-export/` intact, including any SQLite sidecars and `november-attempt`. A fresh clone has no record of your request.
 
-If you tried copying the file, [verify it](#verify-the-file) first. Otherwise restart `npm run preview`, open [the app](http://127.0.0.1:4173/) and choose **Check November**.
+If you have a file, [verify it](#verify-the-file) first. Otherwise restart `npm run preview`, open [the app](http://127.0.0.1:4173/) and choose **Check November**.
 
 | What you see | What to do |
 | --- | --- |
 | **Saved** | Stop the preview. With no active worker, continue at step 5. |
-| **Ready** | Stop the preview. If you have no copy yet, use the copy command in step 6. |
+| **Ready** | If you have no copy yet, download the saved result in step 6. |
+| **Could not verify or start the download** | Check November again. If the problem persists, stop the preview and try the terminal copy in step 6 with a new filename. Keep any earlier file. |
 | **No export found here** after a save attempt | Check the original folder and disk. Keep the existing files. |
 | **A save may already exist**, **No confirmed reply** or **Could not confirm November** | Check again in the original folder. If still uncertain, stop. |
 
