@@ -81,6 +81,8 @@ A check only reads the current project's status. Never repeat Save or delete a f
 
 ## Use this pattern in your app
 
+**Showing 25 of 2,207 matching rows?** [Export every match](examples/all-matches/README.md) with the filter from TanStack Table. This separate example shows how to keep the original filter even if the user changes pages before the export finishes.
+
 The [local preview](web/preview.mjs) hosts both the UI and the [Node route](report+api.mjs). The route saves a fixed export ID before returning 202. A [separate command](finish-november.mjs) runs the calculation and verifies the saved result. For an existing app, see [how to add the button and route](https://github.com/primitivesystemsdev/examples/tree/4555d745f8ab9403411e9f73d7c814dbddc21e0a/examples/vite-export).
 
 This single-user preview has no sign-in. Anyone on this machine can act as the demo user. Use synthetic data. Before handling customer exports, authenticate callers, authorize each read and write, and bind the ID and input to the owner. Keep the database and files private.
