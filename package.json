@@ -1,0 +1,21 @@
+{
+  "name": "vite-react-csv-worker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.24.0 <25 || >=26.15.1 <27"
+  },
+  "scripts": {
+    "build": "vite build web --base=/ --outDir=dist",
+    "preview": "NODE_ENV=development LOCAL_EXPORT=1 node web/preview.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "vite": "8.4.5"
+  }
+}
