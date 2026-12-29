@@ -15,9 +15,13 @@ const request = `
   const headers = method === 'POST' ? { 'x-save-export': 'november' } : {}
   const req = new Request('http://127.0.0.1:4173/api/november', { method, headers })
   if (method === 'POST') {
-    const reply = await POST(req)
+    // Refresh immediately, before the separate save process has replied.
+    const saving = POST(req)
+    const checking = GET(new Request(req.url))
+    const reply = await saving
     await reply.body.cancel()
-    console.log(reply.status)
+    const receipt = await checking
+    console.log(JSON.stringify([reply.status, receipt.status, await receipt.json()]))
   } else {
     const reply = await GET(req)
     console.log(JSON.stringify([reply.status, await reply.json()]))
@@ -52,7 +56,7 @@ try {
   const { downloadNovember } = await import(pathToFileURL(join(root, 'web/download.mjs')))
   assert.equal(downloadNovember(), undefined)
   assert.deepEqual(call('GET'), [200, { status: 'empty' }])
-  assert.equal(call('POST'), 202) // Drop the body. The saving process has exited.
+  assert.deepEqual(call('POST'), [202, 202, { status: 'pending' }])
   assert.deepEqual(call('GET'), [202, { status: 'pending' }])
   assert.equal(downloadNovember(), undefined)
 
