@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
+import { downloadNovember } from "./web/download.mjs";
 
 const run = promisify(execFile);
 const cwd = resolve("first-export");
@@ -25,6 +26,8 @@ async function report(request, save) {
     return reply("invalid", 400);
   }
 
+  // The worker and the CSV reader must look at the same queue.
+  if (cwd !== resolve(import.meta.dirname, "first-export")) return reply("setup", 503);
   if (!existsSync(resolve(cwd, "worker.mjs"))) return reply("setup", 503);
   if (save && saving) return reply("unknown", 409);
 
@@ -46,7 +49,9 @@ async function report(request, save) {
     const result = JSON.parse(stdout);
     if (result.id === "november" && result.month === "2026-11") {
       if (result.status === "pending") return reply("pending", 202);
-      if (result.status === "succeeded" && Number.isSafeInteger(result.rows)) {
+      // A different CSV can have the same row count. Check the saved bytes
+      // before showing Ready, then verify them again at download time.
+      if (result.status === "succeeded" && result.rows === 100_000 && downloadNovember()) {
         return reply("succeeded", 200, result.rows);
       }
     }

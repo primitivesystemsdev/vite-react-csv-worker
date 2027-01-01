@@ -4,7 +4,7 @@ For a synthetic end-to-end check, run `node check.mjs` from the project root on 
 
 If someone is looking for a previous export, [recover that export](README.md#recover) in the original folder first. A new clone has a different queue. Never submit again or delete, move or regenerate the queue to recover a missing receipt.
 
-- The React view lives in [web/src/App.jsx](web/src/App.jsx). Checking reads status. Saving deliberately discards its response.
+- The React view lives in [web/src/App.jsx](web/src/App.jsx). Checking reads status and verifies the finished CSV against the demo receipt. Saving deliberately discards its response.
 - [web/preview.mjs](web/preview.mjs) serves the built app and passes local requests to [report+api.mjs](report+api.mjs). Run `npm run build` after UI changes. Keep the server bound to 127.0.0.1.
 - [web/download.mjs](web/download.mjs) reads the finished file from SQLite. Only the fixed November receipt and matching CSV can be downloaded. Never run the worker to retry a download.
 - [finish-november.mjs](finish-november.mjs) runs the saved November request. Use it only for a confirmed pending export when no other worker is running.

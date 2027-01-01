@@ -82,10 +82,20 @@ try {
   const db = new DatabaseSync(join(queue, 'first-export.sqlite'))
   try {
     db.exec("UPDATE exports SET csv = 'X' || substr(csv, 2) WHERE id = 'november'")
+    assert.equal(downloadNovember(), undefined)
+    assert.deepEqual(call('GET'), [503, { status: 'unknown' }])
+
+    // A renamed column keeps both counts and can have its own valid receipt.
+    const renamed = Buffer.from(csv).toString().replace(/^account,/, 'user_id,')
+    assert.equal(Buffer.byteLength(renamed), receipt.bytes)
+    const digest = createHash('sha256').update(renamed).digest('hex')
+    assert.notEqual(digest, receipt.sha256)
+    db.prepare("UPDATE exports SET csv = ?, sha256 = ? WHERE id = 'november'").run(renamed, digest)
   } finally {
     db.close()
   }
   assert.equal(downloadNovember(), undefined)
+  assert.deepEqual(call('GET'), [503, { status: 'unknown' }])
 } finally {
   rmSync(root, { recursive: true, force: true })
 }

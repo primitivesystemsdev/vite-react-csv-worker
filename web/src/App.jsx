@@ -162,8 +162,8 @@ export default function App() {
             </div>
 
             {status === 'idle' && (
-              <p className="note">Checking only reads the status in this folder. It won’t
-                save a request or start the worker.</p>
+              <p className="note">Checking reads the request and verifies any finished CSV in this folder.
+                It won’t save a request or start the worker.</p>
             )}
 
             {status === 'empty' && (
