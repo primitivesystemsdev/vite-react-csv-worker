@@ -77,7 +77,9 @@ If you have a file, [verify it](#verify-the-file) first. Otherwise restart `npm 
 | **No export found here** after a save attempt | Check the original folder and disk. Keep the existing files. |
 | **A save may already exist**, **No confirmed reply** or **Could not confirm November** | Check again in the original folder. If still uncertain, stop. |
 
-A check only reads the current project's status. Never repeat Save or delete a file to recover a lost reply.
+Checking November is read-only. For a finished request, the server verifies the saved CSV before showing **Ready**. Never repeat Save or delete a file to recover a lost reply.
+
+Changing the CSV columns? Even renaming `account` to `user_id` keeps the row and byte counts but changes the SHA-256. The demo will refuse that file. Keep the original project intact for recovery. In your own app, verify each file against the receipt [the worker](first-export/worker.mjs) saves with it.
 
 ## Use this pattern in your app
 
